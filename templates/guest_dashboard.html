@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Grand Hotel{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold"><i class="fas fa-tachometer-alt"></i> Welcome, {{ user.username }}!</h2>
+            <p class="text-muted">Manage your bookings and profile</p>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('browse_rooms') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Booking
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Active Bookings</h6>
+                            <h2 class="mb-0">{{ active_bookings|length }}</h2>
+                        </div>
+                        <div>
+                            <i class="fas fa-calendar-check fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Total Bookings</h6>
+                            <h2 class="mb-0">{{ user.bookings|length }}</h2>
+                        </div>
+                        <div>
+                            <i class="fas fa-list fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Member Since</h6>
+                            <h6 class="mb-0">{{ user.created_at.strftime('%b %Y') }}</h6>
+                        </div>
+                        <div>
+                            <i class="fas fa-user-circle fa-3x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Bookings -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Active Bookings</h5>
+        </div>
+        <div class="card-body">
+            {% if active_bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Guests</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in active_bookings %}
+                        <tr>
+                            <td><strong>#{{ booking.id }}</strong></td>
+                            <td>
+                                {{ booking.room.room_type }}<br>
+                                <small class="text-muted">Room {{ booking.room.room_number }}</small>
+                            </td>
+                            <td>{{ booking.check_in.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ booking.check_out.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ booking.guests }}</td>
+                            <td class="fw-bold">${{ "%.2f"|format(booking.total_price) }}</td>
+                            <td>
+                                {% if booking.status == 'Pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% elif booking.status == 'Confirmed' %}
+                                <span class="badge bg-success">Confirmed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-info" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#bookingModal{{ booking.id }}">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <form method="POST" 
+                                      action="{{ url_for('cancel_booking', booking_id=booking.id) }}" 
+                                      style="display: inline;"
+                                      onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <!-- Booking Details Modal -->
+                        <div class="modal fade" id="bookingModal{{ booking.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title">Booking Details #{{ booking.id }}</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <dl class="row mb-0">
+                                            <dt class="col-sm-5">Room Type:</dt>
+                                            <dd class="col-sm-7">{{ booking.room.room_type }}</dd>
+                                            
+                                            <dt class="col-sm-5">Room Number:</dt>
+                                            <dd class="col-sm-7">{{ booking.room.room_number }}</dd>
+                                            
+                                            <dt class="col-sm-5">Check-in:</dt>
+                                            <dd class="col-sm-7">{{ booking.check_in.strftime('%B %d, %Y') }}</dd>
+                                            
+                                            <dt class="col-sm-5">Check-out:</dt>
+                                            <dd class="col-sm-7">{{ booking.check_out.strftime('%B %d, %Y') }}</dd>
+                                            
+                                            <dt class="col-sm-5">Number of Nights:</dt>
+                                            <dd class="col-sm-7">{{ booking.get_nights() }}</dd>
+                                            
+                                            <dt class="col-sm-5">Guests:</dt>
+                                            <dd class="col-sm-7">{{ booking.guests }}</dd>
+                                            
+                                            <dt class="col-sm-5">Total Price:</dt>
+                                            <dd class="col-sm-7 fw-bold text-primary">${{ "%.2f"|format(booking.total_price) }}</dd>
+                                            
+                                            <dt class="col-sm-5">Status:</dt>
+                                            <dd class="col-sm-7">
+                                                {% if booking.status == 'Pending' %}
+                                                <span class="badge bg-warning">Pending</span>
+                                                {% elif booking.status == 'Confirmed' %}
+                                                <span class="badge bg-success">Confirmed</span>
+                                                {% endif %}
+                                            </dd>
+                                            
+                                            <dt class="col-sm-5">Booked On:</dt>
+                                            <dd class="col-sm-7">{{ booking.created_at.strftime('%B %d, %Y') }}</dd>
+                                            
+                                            {% if booking.special_requests %}
+                                            <dt class="col-sm-5">Special Requests:</dt>
+                                            <dd class="col-sm-7">{{ booking.special_requests }}</dd>
+                                            {% endif %}
+                                        </dl>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                <h5>No Active Bookings</h5>
+                <p class="text-muted">You don't have any active bookings at the moment.</p>
+                <a href="{{ url_for('browse_rooms') }}" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Browse Rooms
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Booking History -->
+    <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-history"></i> Booking History</h5>
+        </div>
+        <div class="card-body">
+            {% if past_bookings %}
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Room</th>
+                            <th>Dates</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in past_bookings %}
+                        <tr>
+                            <td>#{{ booking.id }}</td>
+                            <td>{{ booking.room.room_type }} - {{ booking.room.room_number }}</td>
+                            <td>
+                                {{ booking.check_in.strftime('%Y-%m-%d') }} to 
+                                {{ booking.check_out.strftime('%Y-%m-%d') }}
+                            </td>
+                            <td>${{ "%.2f"|format(booking.total_price) }}</td>
+                            <td>
+                                {% if booking.status == 'Cancelled' %}
+                                <span class="badge bg-danger">Cancelled</span>
+                                {% elif booking.status == 'Completed' %}
+                                <span class="badge bg-secondary">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center mb-0">No booking history available.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

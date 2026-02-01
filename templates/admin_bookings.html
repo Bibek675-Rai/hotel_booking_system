@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Bookings - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4 mb-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold"><i class="fas fa-calendar-alt"></i> Manage Bookings</h2>
+            <p class="text-muted">View and manage all hotel bookings</p>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('admin_bookings') }}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="status" class="form-label">Filter by Status</label>
+                        <select class="form-select" id="status" name="status" onchange="this.form.submit()">
+                            <option value="">All Status</option>
+                            <option value="Pending" {% if request.args.get('status') == 'Pending' %}selected{% endif %}>Pending</option>
+                            <option value="Confirmed" {% if request.args.get('status') == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                            <option value="Cancelled" {% if request.args.get('status') == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                            <option value="Completed" {% if request.args.get('status') == 'Completed' %}selected{% endif %}>Completed</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        {% if request.args.get('status') %}
+                        <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Clear Filter
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> 
+                Showing {{ bookings|length }} booking{% if bookings|length != 1 %}s{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bookings Table -->
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-list"></i> All Bookings</h5>
+        </div>
+        <div class="card-body">
+            {% if bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Guest</th>
+                            <th>Email</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Nights</th>
+                            <th>Guests</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Booked On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                        <tr>
+                            <td><strong>#{{ booking.id }}</strong></td>
+                            <td>{{ booking.user.username }}</td>
+                            <td><small>{{ booking.user.email }}</small></td>
+                            <td>
+                                <strong>{{ booking.room.room_type }}</strong><br>
+                                <small class="text-muted">Room {{ booking.room.room_number }}</small>
+                            </td>
+                            <td>{{ booking.check_in.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ booking.check_out.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ booking.get_nights() }}</td>
+                            <td>{{ booking.guests }}</td>
+                            <td class="fw-bold text-primary">${{ "%.2f"|format(booking.total_price) }}</td>
+                            <td>
+                                {% if booking.status == 'Pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% elif booking.status == 'Confirmed' %}
+                                <span class="badge bg-success">Confirmed</span>
+                                {% elif booking.status == 'Cancelled' %}
+                                <span class="badge bg-danger">Cancelled</span>
+                                {% elif booking.status == 'Completed' %}
+                                <span class="badge bg-secondary">Completed</span>
+                                {% endif %}
+                            </td>
+                            <td><small>{{ booking.created_at.strftime('%Y-%m-%d') }}</small></td>
+                            <td>
+                                <button class="btn btn-sm btn-info mb-1" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#detailsModal{{ booking.id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <form method="POST" 
+                                      action="{{ url_for('update_booking_status', booking_id=booking.id) }}" 
+                                      class="d-inline">
+                                    <select name="status" 
+                                            class="form-select form-select-sm w-auto d-inline" 
+                                            onchange="if(confirm('Update booking status?')) this.form.submit()">
+                                        <option value="Pending" {% if booking.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="Confirmed" {% if booking.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                                        <option value="Cancelled" {% if booking.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                        <option value="Completed" {% if booking.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <!-- Details Modal -->
+                        <div class="modal fade" id="detailsModal{{ booking.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title">Booking Details #{{ booking.id }}</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6 class="fw-bold">Guest Information</h6>
+                                                <dl class="row">
+                                                    <dt class="col-sm-5">Name:</dt>
+                                                    <dd class="col-sm-7">{{ booking.user.username }}</dd>
+                                                    <dt class="col-sm-5">Email:</dt>
+                                                    <dd class="col-sm-7">{{ booking.user.email }}</dd>
+                                                </dl>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="fw-bold">Room Information</h6>
+                                                <dl class="row">
+                                                    <dt class="col-sm-5">Room Type:</dt>
+                                                    <dd class="col-sm-7">{{ booking.room.room_type }}</dd>
+                                                    <dt class="col-sm-5">Room Number:</dt>
+                                                    <dd class="col-sm-7">{{ booking.room.room_number }}</dd>
+                                                    <dt class="col-sm-5">Price/Night:</dt>
+                                                    <dd class="col-sm-7">${{ "%.2f"|format(booking.room.price) }}</dd>
+                                                </dl>
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <h6 class="fw-bold">Booking Details</h6>
+                                        <dl class="row">
+                                            <dt class="col-sm-3">Check-in:</dt>
+                                            <dd class="col-sm-3">{{ booking.check_in.strftime('%B %d, %Y') }}</dd>
+                                            <dt class="col-sm-3">Check-out:</dt>
+                                            <dd class="col-sm-3">{{ booking.check_out.strftime('%B %d, %Y') }}</dd>
+                                            
+                                            <dt class="col-sm-3">Nights:</dt>
+                                            <dd class="col-sm-3">{{ booking.get_nights() }}</dd>
+                                            <dt class="col-sm-3">Guests:</dt>
+                                            <dd class="col-sm-3">{{ booking.guests }}</dd>
+                                            
+                                            <dt class="col-sm-3">Total Price:</dt>
+                                            <dd class="col-sm-3 fw-bold text-primary">${{ "%.2f"|format(booking.total_price) }}</dd>
+                                            <dt class="col-sm-3">Status:</dt>
+                                            <dd class="col-sm-3">
+                                                {% if booking.status == 'Pending' %}
+                                                <span class="badge bg-warning">Pending</span>
+                                                {% elif booking.status == 'Confirmed' %}
+                                                <span class="badge bg-success">Confirmed</span>
+                                                {% elif booking.status == 'Cancelled' %}
+                                                <span class="badge bg-danger">Cancelled</span>
+                                                {% elif booking.status == 'Completed' %}
+                                                <span class="badge bg-secondary">Completed</span>
+                                                {% endif %}
+                                            </dd>
+                                            
+                                            <dt class="col-sm-3">Booked On:</dt>
+                                            <dd class="col-sm-9">{{ booking.created_at.strftime('%B %d, %Y at %I:%M %p') }}</dd>
+                                        </dl>
+                                        {% if booking.special_requests %}
+                                        <hr>
+                                        <h6 class="fw-bold">Special Requests</h6>
+                                        <p>{{ booking.special_requests }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                <h5>No Bookings Found</h5>
+                <p class="text-muted">
+                    {% if request.args.get('status') %}
+                    No bookings with status "{{ request.args.get('status') }}"
+                    {% else %}
+                    No bookings available yet
+                    {% endif %}
+                </p>
+                {% if request.args.get('status') %}
+                <a href="{{ url_for('admin_bookings') }}" class="btn btn-primary">
+                    <i class="fas fa-list"></i> View All Bookings
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

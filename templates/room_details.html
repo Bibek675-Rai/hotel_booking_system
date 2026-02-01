@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}{{ room.room_type }} - Room {{ room.room_number }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Back Button -->
+    <div class="mb-3">
+        <a href="{{ url_for('browse_rooms') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Rooms
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Room Image -->
+        <div class="col-md-6 mb-4">
+            <div class="room-detail-image" style="background-image: url('https://via.placeholder.com/600x400?text={{ room.room_type }}');">
+                {% if room.is_available %}
+                <span class="badge bg-success position-absolute top-0 end-0 m-3">
+                    Available
+                </span>
+                {% else %}
+                <span class="badge bg-danger position-absolute top-0 end-0 m-3">
+                    Currently Unavailable
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Room Details -->
+        <div class="col-md-6">
+            <h2 class="fw-bold">{{ room.room_type }}</h2>
+            <p class="text-muted">Room Number: {{ room.room_number }}</p>
+            
+            <div class="mb-4">
+                <span class="display-4 text-primary fw-bold">${{ "%.2f"|format(room.price) }}</span>
+                <span class="text-muted fs-5">/night</span>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-info-circle"></i> Room Information</h5>
+                    <hr>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <p class="mb-1 text-muted small">Capacity</p>
+                            <p class="mb-0 fw-bold">
+                                <i class="fas fa-users text-primary"></i> 
+                                Up to {{ room.capacity }} guest{% if room.capacity > 1 %}s{% endif %}
+                            </p>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <p class="mb-1 text-muted small">Room Type</p>
+                            <p class="mb-0 fw-bold">
+                                <i class="fas fa-bed text-primary"></i> 
+                                {{ room.room_type }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            {% if room.description %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-align-left"></i> Description</h5>
+                    <hr>
+                    <p class="mb-0">{{ room.description }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Amenities -->
+            {% if room.amenities %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-star"></i> Amenities</h5>
+                    <hr>
+                    <div class="row">
+                        {% for amenity in room.amenities.split(',') %}
+                        <div class="col-6 mb-2">
+                            <i class="fas fa-check text-success"></i> {{ amenity.strip() }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="d-grid gap-2">
+                {% if session.user_id %}
+                    {% if room.is_available %}
+                    <a href="{{ url_for('book_room', room_id=room.id) }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-calendar-check"></i> Book This Room
+                    </a>
+                    {% else %}
+                    <button class="btn btn-secondary btn-lg" disabled>
+                        <i class="fas fa-ban"></i> Currently Unavailable
+                    </button>
+                    {% endif %}
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Login to Book
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

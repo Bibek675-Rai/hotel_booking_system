@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Grand Hotel{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-overlay">
+        <div class="container">
+            <div class="hero-content text-white text-center">
+                <h1 class="display-3 fw-bold mb-4">Welcome to Grand Hotel</h1>
+                <p class="lead mb-4">Experience luxury, comfort, and exceptional service</p>
+                <a href="{{ url_for('browse_rooms') }}" class="btn btn-primary btn-lg me-2">
+                    <i class="fas fa-search"></i> Browse Rooms
+                </a>
+                {% if not session.user_id %}
+                <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Get Started
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 mb-4">
+                <div class="feature-box">
+                    <i class="fas fa-wifi fa-3x text-primary mb-3"></i>
+                    <h5>Free WiFi</h5>
+                    <p class="text-muted">High-speed internet in all rooms</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-box">
+                    <i class="fas fa-concierge-bell fa-3x text-primary mb-3"></i>
+                    <h5>Room Service</h5>
+                    <p class="text-muted">24/7 room service available</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-box">
+                    <i class="fas fa-swimming-pool fa-3x text-primary mb-3"></i>
+                    <h5>Swimming Pool</h5>
+                    <p class="text-muted">Outdoor pool with city view</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="feature-box">
+                    <i class="fas fa-parking fa-3x text-primary mb-3"></i>
+                    <h5>Free Parking</h5>
+                    <p class="text-muted">Complimentary parking for guests</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Rooms Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Featured Rooms</h2>
+            <p class="text-muted">Discover our most popular accommodations</p>
+        </div>
+        
+        <div class="row">
+            {% for room in rooms %}
+            <div class="col-md-4 mb-4">
+                <div class="card room-card h-100 shadow-sm">
+                    <div class="room-image" style="background-image: url('https://via.placeholder.com/400x250?text={{ room.room_type }}');">
+                        <span class="badge bg-primary position-absolute top-0 end-0 m-3">
+                            ${{ "%.2f"|format(room.price) }}/night
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ room.room_type }} - Room {{ room.room_number }}</h5>
+                        <p class="card-text text-muted">{{ room.description[:80] }}...</p>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-users"></i> Up to {{ room.capacity }} guests
+                            </small>
+                        </div>
+                        
+                        {% if room.amenities %}
+                        <div class="mb-3">
+                            {% for amenity in room.amenities.split(',')[:3] %}
+                            <span class="badge bg-secondary">{{ amenity.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-white border-0">
+                        <a href="{{ url_for('room_details', room_id=room.id) }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-info-circle"></i> View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="{{ url_for('browse_rooms') }}" class="btn btn-primary btn-lg">
+                View All Rooms <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-3">Ready to Book Your Stay?</h2>
+        <p class="lead mb-4">Join us for an unforgettable experience</p>
+        {% if session.user_id %}
+        <a href="{{ url_for('browse_rooms') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-calendar-check"></i> Book Now
+        </a>
+        {% else %}
+        <a href="{{ url_for('register') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-user-plus"></i> Create Account
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
