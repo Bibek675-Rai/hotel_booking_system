@@ -86,7 +86,7 @@
         <div class="col-md-4 col-lg-3 mb-4">
             <div class="card room-card h-100 shadow-sm">
                 <!-- Room Image -->
-                <div class="room-image" style="background-image: url('https://via.placeholder.com/300x200?text={{ room.room_type }}');">
+                <div class="room-image" style="background-image: url('{{ url_for('static', filename='uploads/rooms/' + room.image_url) }}'); background-size: cover; background-position: center; height: 200px; position: relative;">
                     {% if room.is_available %}
                     <span class="badge bg-success position-absolute top-0 start-0 m-2">
                         Available

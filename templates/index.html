@@ -71,7 +71,7 @@
             {% for room in rooms %}
             <div class="col-md-4 mb-4">
                 <div class="card room-card h-100 shadow-sm">
-                    <div class="room-image" style="background-image: url('https://via.placeholder.com/400x250?text={{ room.room_type }}');">
+                    <div class="room-image" style="background-image: url('{{ url_for('static', filename='uploads/rooms/' + room.image_url) }}'); background-size: cover; background-position: center; height: 250px; position: relative;">
                         <span class="badge bg-primary position-absolute top-0 end-0 m-3">
                             ${{ "%.2f"|format(room.price) }}/night
                         </span>

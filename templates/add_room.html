@@ -19,7 +19,7 @@
                     <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Add New Room</h4>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('add_room') }}" id="addRoomForm">
+                    <form method="POST" action="{{ url_for('add_room') }}" id="addRoomForm" enctype="multipart/form-data">
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="room_number" class="form-label">Room Number *</label>
@@ -90,13 +90,21 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="image_url" class="form-label">Image URL (Optional)</label>
-                            <input type="text" 
+                            <label for="room_image" class="form-label">Room Image</label>
+                            <input type="file" 
                                    class="form-control" 
-                                   id="image_url" 
-                                   name="image_url" 
-                                   placeholder="default-room.jpg">
-                            <small class="form-text text-muted">Leave default or enter custom image filename</small>
+                                   id="room_image" 
+                                   name="room_image"
+                                   accept="image/*"
+                                   onchange="previewImage(event)">
+                            <small class="form-text text-muted">Supported formats: PNG, JPG, JPEG, GIF, WEBP (Max 16MB)</small>
+                        </div>
+
+                        <div class="mb-3" id="imagePreview" style="display: none;">
+                            <label class="form-label">Image Preview:</label>
+                            <div class="text-center">
+                                <img id="preview" src="" alt="Preview" class="img-fluid rounded" style="max-height: 300px;">
+                            </div>
                         </div>
 
                         <hr>
@@ -119,6 +127,18 @@
 
 {% block extra_js %}
 <script>
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('preview').src = e.target.result;
+            document.getElementById('imagePreview').style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+    }
+}
+
 $(document).ready(function() {
     $('#addRoomForm').on('submit', function(e) {
         const price = parseFloat($('#price').val());

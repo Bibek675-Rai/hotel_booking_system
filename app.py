@@ -7,8 +7,10 @@ A complete Flask application for hotel room booking with user authentication
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from datetime import datetime, timedelta
 from functools import wraps
+import os
 
 # Initialize Flask application
 app = Flask(__name__)
@@ -17,6 +19,9 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'your-secret-key-here-change-this'  # Change this in production!
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///hotel.db'  # SQLite database file
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['UPLOAD_FOLDER'] = 'static/uploads/rooms'
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 # Initialize database
 db = SQLAlchemy(app)
@@ -143,6 +148,14 @@ def admin_required(f):
 # ============================================================================
 # HELPER FUNCTIONS
 # ============================================================================
+
+def allowed_file(filename):
+    """
+    Check if file extension is allowed
+    """
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
+
 
 def check_room_availability(room_id, check_in, check_out, exclude_booking_id=None):
     """
@@ -522,7 +535,24 @@ def add_room():
         capacity = request.form.get('capacity', type=int)
         amenities = request.form.get('amenities')
         description = request.form.get('description')
-        image_url = request.form.get('image_url', 'default-room.jpg')
+        
+        # Handle image upload
+        image_url = 'default-room.jpg'
+        if 'room_image' in request.files:
+            file = request.files['room_image']
+            if file and file.filename != '' and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                # Add timestamp to filename to make it unique
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                filename = f"{timestamp}_{filename}"
+                
+                # Create upload directory if it doesn't exist
+                upload_path = os.path.join(app.root_path, app.config['UPLOAD_FOLDER'])
+                os.makedirs(upload_path, exist_ok=True)
+                
+                # Save file
+                file.save(os.path.join(upload_path, filename))
+                image_url = filename
         
         # Validation
         if not room_number or not room_type or not price or not capacity:
@@ -569,8 +599,33 @@ def edit_room(room_id):
         room.capacity = request.form.get('capacity', type=int)
         room.amenities = request.form.get('amenities')
         room.description = request.form.get('description')
-        room.image_url = request.form.get('image_url', 'default-room.jpg')
         room.is_available = request.form.get('is_available') == 'on'
+        
+        # Handle image upload
+        if 'room_image' in request.files:
+            file = request.files['room_image']
+            if file and file.filename != '' and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                # Add timestamp to filename to make it unique
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                filename = f"{timestamp}_{filename}"
+                
+                # Create upload directory if it doesn't exist
+                upload_path = os.path.join(app.root_path, app.config['UPLOAD_FOLDER'])
+                os.makedirs(upload_path, exist_ok=True)
+                
+                # Delete old image if it's not the default
+                if room.image_url != 'default-room.jpg':
+                    old_image_path = os.path.join(upload_path, room.image_url)
+                    if os.path.exists(old_image_path):
+                        try:
+                            os.remove(old_image_path)
+                        except:
+                            pass
+                
+                # Save new file
+                file.save(os.path.join(upload_path, filename))
+                room.image_url = filename
         
         db.session.commit()
         

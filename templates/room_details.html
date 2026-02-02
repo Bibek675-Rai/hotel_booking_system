@@ -14,7 +14,7 @@
     <div class="row">
         <!-- Room Image -->
         <div class="col-md-6 mb-4">
-            <div class="room-detail-image" style="background-image: url('https://via.placeholder.com/600x400?text={{ room.room_type }}');">
+            <div class="room-detail-image" style="background-image: url('{{ url_for('static', filename='uploads/rooms/' + room.image_url) }}'); background-size: cover; background-position: center; height: 400px; border-radius: 10px; position: relative;">
                 {% if room.is_available %}
                 <span class="badge bg-success position-absolute top-0 end-0 m-3">
                     Available
